@@ -248,6 +248,7 @@ class FeishuConfig(Base):
     react_emoji: str = "THUMBSUP"
     group_policy: Literal["open", "mention"] = "mention"
     reply_to_message: bool = False  # If True, bot replies quote the user's original message
+    transcription: dict | None = None  # Transcription configuration (provider, tencent/groq config)
 
 
 class FeishuChannel(BaseChannel):

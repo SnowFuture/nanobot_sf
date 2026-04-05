@@ -37,13 +37,38 @@ class BaseChannel(ABC):
         self._running = False
 
     async def transcribe_audio(self, file_path: str | Path) -> str:
-        """Transcribe an audio file via Groq Whisper. Returns empty string on failure."""
-        if not self.transcription_api_key:
-            return ""
+        """Transcribe an audio file via configured ASR provider. Returns empty string on failure."""
         try:
-            from nanobot.providers.transcription import GroqTranscriptionProvider
-
-            provider = GroqTranscriptionProvider(api_key=self.transcription_api_key)
+            from nanobot.providers.transcription import get_transcription_provider
+            
+            # 从配置中获取转录引擎和参数
+            transcription_config = getattr(self.config, "transcription", None)
+            
+            if transcription_config and hasattr(transcription_config, "provider"):
+                provider_name = transcription_config.provider
+                
+                # 根据提供商类型获取相应的配置
+                if provider_name == "tencent":
+                    tencent_config = getattr(transcription_config, "tencent", {})
+                    provider = get_transcription_provider(
+                        "tencent",
+                        secret_id=tencent_config.get("secret_id", ""),
+                        secret_key=tencent_config.get("secret_key", ""),
+                        region=tencent_config.get("region", "ap-guangzhou")
+                    )
+                else:
+                    # 默认使用 Groq
+                    api_key = getattr(transcription_config, "groq", {}).get("api_key", "")
+                    if not api_key:
+                        api_key = self.transcription_api_key  # 保持向后兼容
+                    provider = get_transcription_provider("groq", api_key=api_key)
+            else:
+                # 没有专门的转录配置，使用默认的 Groq 配置
+                if not self.transcription_api_key:
+                    logger.warning("{}: No transcription API key configured", self.name)
+                    return ""
+                provider = get_transcription_provider("groq", api_key=self.transcription_api_key)
+            
             return await provider.transcribe(file_path)
         except Exception as e:
             logger.warning("{}: audio transcription failed: {}", self.name, e)

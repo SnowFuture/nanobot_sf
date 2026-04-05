@@ -106,6 +106,18 @@ class WebSearchConfig(Base):
     max_results: int = 5
 
 
+class TranscriptionConfig(Base):
+    """Voice transcription configuration."""
+
+    provider: str = "groq"  # "groq" or "tencent"
+    groq: ProviderConfig = Field(default_factory=ProviderConfig)
+    tencent: dict[str, str] = Field(default_factory=lambda: {
+        "secret_id": "",
+        "secret_key": "",
+        "region": "ap-guangzhou"
+    })
+
+
 class WebToolsConfig(Base):
     """Web tools configuration."""
 
@@ -139,6 +151,7 @@ class ToolsConfig(Base):
 
     web: WebToolsConfig = Field(default_factory=WebToolsConfig)
     exec: ExecToolConfig = Field(default_factory=ExecToolConfig)
+    transcription: TranscriptionConfig = Field(default_factory=TranscriptionConfig)
     restrict_to_workspace: bool = False  # If true, restrict all tool access to workspace directory
     mcp_servers: dict[str, MCPServerConfig] = Field(default_factory=dict)
 
